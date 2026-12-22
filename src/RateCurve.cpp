@@ -6,10 +6,12 @@
 
 namespace fdp {
 
+// D(t1,t2) = exp(-int_{t1}^{t2} r(s) ds): value at t1 of 1 paid at t2.
 double RateCurve::discountFactor(double t1, double t2) const {
     return std::exp(-integral(t1, t2));
 }
 
+// r_bar = 1/(t2 - t1) int_{t1}^{t2} r(s) ds: the rate used in the Black-Scholes formula.
 double RateCurve::averageRate(double t1, double t2) const {
     if (t2 <= t1) return rate(t1);
     return integral(t1, t2) / (t2 - t1);
@@ -42,6 +44,8 @@ PiecewiseLinearRateCurve::PiecewiseLinearRateCurve(std::vector<double> times, st
         throw std::invalid_argument("RateCurve: dates must be strictly increasing");
 }
 
+// Linear interpolation between the nodes around t:
+//   r(t) = (1 - w) r_{k-1} + w r_k,   w = (t - t_{k-1}) / (t_k - t_{k-1}).
 double PiecewiseLinearRateCurve::rate(double t) const {
     if (t <= times_.front()) return rates_.front();
     if (t >= times_.back()) return rates_.back();
@@ -68,10 +72,12 @@ double PiecewiseLinearRateCurve::integralFromZero(double t) const {
     return sum;
 }
 
+// int_{t1}^{t2} = int_{first node}^{t2} - int_{first node}^{t1}.
 double PiecewiseLinearRateCurve::integral(double t1, double t2) const {
     return integralFromZero(t2) - integralFromZero(t1);
 }
 
+// Returns a NEW curve and leaves this one unchanged. The lambda captures eps by value.
 std::shared_ptr<const RateCurve> PiecewiseLinearRateCurve::parallelShift(double eps) const {
     std::vector<double> shifted(rates_);
     std::transform(shifted.begin(), shifted.end(), shifted.begin(),

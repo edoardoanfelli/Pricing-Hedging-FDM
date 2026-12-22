@@ -1,3 +1,6 @@
+// fdpricer_c_api.cpp : implementation of the C bridge between Excel and the C++ library.
+// No numerical method here, only conversions and error handling (see the header).
+
 #include "fdpricer_c_api.h"
 
 #include "fdpricer/BlackScholes.h"
@@ -62,6 +65,7 @@ int fdp_price(int isCall, int isAmerican, double valuationDate, double maturityD
     return guarded([&] {
         if (!results || !spots || !values || !deltas || !boundaryTimes || !boundarySpots)
             throw std::invalid_argument("null output array");
+        // 1. Excel inputs -> C++ objects (their constructors check the values).
         const Date t0 = Date::fromExcelSerial(valuationDate);
         const double T = yearFractionACT365(t0, Date::fromExcelSerial(maturityDate));
         const BlackScholesModel model(spot, volatility, buildCurve(t0, nRates, rateDates, rates));
@@ -75,8 +79,11 @@ int fdp_price(int isCall, int isAmerican, double valuationDate, double maturityD
         grid.spacePoints = M;
         grid.sMax = sMax;
 
+        // 2. All the numerical work.
         const PricingResult res = Pricer(settings).price(model, option, grid);
 
+        // 3. C++ results -> arrays allocated by VBA. The boundary times become Excel dates;
+        //    -1 means "no exercise at this date" (NaN has no simple equivalent in VBA).
         const double out[8] = {res.price, res.delta, res.gamma, res.theta, res.rho, res.vega,
                                res.effectiveSMax, static_cast<double>(res.linearSolverIterations)};
         std::copy(out, out + 8, results);

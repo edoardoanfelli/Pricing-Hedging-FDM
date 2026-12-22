@@ -99,7 +99,7 @@ American vs European: American call = European call when r >= 0 (difference 0 wi
 VBA can only call plain C functions. `api/fdpricer_c_api.cpp` is a thin layer: Excel serial dates in, `double*` arrays out (VBA passes the first element of an array ByRef), all exceptions caught. The library itself never knows Excel exists, so the same engine is used by the validation program and by Excel. Same code builds a `.dylib` on Mac and a `.dll` on Windows (`FDP_API` macro).
 
 ## 6. Open points / guesses to confirm
-* Mac Excel library folder: `/Library/Application Support/Microsoft/` is a guess based on other projects; to be tested on your Mac (README section 3 has the fallback).
+* Mac Excel library folder: `/Library/Application Support/Microsoft/`, tested on a Mac with Excel (README section 3 has a fallback).
 * Rannacher: 2 CN steps replaced by 4 implicit half steps by default; can be changed in Excel.
 * Exercise boundary is the last exercised node, so it is a staircase with step dS. Refine M for a smoother curve.
 * Flat extrapolation of the rate curve outside the given dates.

@@ -12,6 +12,8 @@ namespace {
 // so x can be computed from x[0] upwards. Used for puts (exercise at low S).
 void eliminateFromTop(const Tridiagonal& A, const std::vector<double>& rhs,
                       std::vector<double>& d, std::vector<double>& r) {
+    // Row j minus m times row j+1, with m = upper[j] / d[j+1], removes x[j+1]:
+    //   d[j] = diag[j] - m lower[j+1],   r[j] = rhs[j] - m r[j+1].
     const std::size_t n = A.size();
     d.assign(A.diag.begin(), A.diag.end());
     r.assign(rhs.begin(), rhs.end());
@@ -27,6 +29,8 @@ void eliminateFromTop(const Tridiagonal& A, const std::vector<double>& rhs,
 // so x can be computed from the last row downwards.
 void eliminateFromBottom(const Tridiagonal& A, const std::vector<double>& rhs,
                          std::vector<double>& d, std::vector<double>& r) {
+    // Row j minus m times row j-1, with m = lower[j] / d[j-1], removes x[j-1]:
+    //   d[j] = diag[j] - m upper[j-1],   r[j] = rhs[j] - m r[j-1].
     const std::size_t n = A.size();
     d.assign(A.diag.begin(), A.diag.end());
     r.assign(rhs.begin(), rhs.end());
@@ -38,6 +42,9 @@ void eliminateFromBottom(const Tridiagonal& A, const std::vector<double>& rhs,
 }
 } // namespace
 
+// European step. Forward elimination, then back substitution from the last unknown:
+//   x[n-1] = r[n-1] / d[n-1],   x[j] = (r[j] - upper[j] x[j+1]) / d[j].
+// Cost O(M), against O(M^3) for Gaussian elimination on a full matrix.
 void ThomasSolver::solve(const Tridiagonal& A, const std::vector<double>& rhs,
                          const std::vector<double>&, std::vector<double>& x) {
     const std::size_t n = A.size();
@@ -53,6 +60,10 @@ PsorSolver::PsorSolver(double omega, double tolerance, int maxIterations)
     if (!(omega_ > 0.0 && omega_ < 2.0)) throw std::invalid_argument("PSOR: omega must be in (0, 2)");
 }
 
+// American step by iteration. For every unknown j, in order:
+//   y      = (rhs[j] - lower[j] x_new[j-1] - upper[j] x_old[j+1]) / diag[j]   Gauss-Seidel
+//   x_new  = max( x_old + omega (y - x_old), g[j] )                            relax + project
+// Repeated until ||x_new - x_old|| <= tolerance * max(1, ||x_new||).
 void PsorSolver::solve(const Tridiagonal& A, const std::vector<double>& rhs,
                        const std::vector<double>& g, std::vector<double>& x) {
     const std::size_t n = A.size();
@@ -72,9 +83,13 @@ void PsorSolver::solve(const Tridiagonal& A, const std::vector<double>& rhs,
         ++totalIterations_;
         if (std::sqrt(error2) <= tolerance_ * std::max(1.0, std::sqrt(norm2))) return;
     }
+    // Reached only if the loop ends without meeting the stopping criterion.
     throw std::runtime_error("PSOR did not converge: increase the maximum number of iterations or change omega");
 }
 
+// American step in one sweep: Thomas, with x[j] = max(x[j], g[j]) applied DURING the
+// substitution, so that each projected value is used to compute the next one. (Solving
+// first and projecting at the end would be a different, less accurate algorithm.)
 void BrennanSchwartzSolver::solve(const Tridiagonal& A, const std::vector<double>& rhs,
                                   const std::vector<double>& g, std::vector<double>& x) {
     const std::size_t n = A.size();
