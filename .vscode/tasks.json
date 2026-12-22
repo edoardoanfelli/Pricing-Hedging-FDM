@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build (Release)",
+      "type": "shell",
+      "command": "env -u CC -u CXX -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES='arm64;x86_64' && env -u CC -u CXX -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS cmake --build build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run validation",
+      "type": "shell",
+      "command": "mkdir -p results && ./build/fdp_validation results | tee results/validation_output.txt",
+      "dependsOn": "Build (Release)",
+      "problemMatcher": []
+    },
+    {
+      "label": "Install library for Excel (Mac, asks for your password)",
+      "type": "shell",
+      "command": "sudo mkdir -p '/Library/Application Support/Microsoft' && sudo cp build/libfdpricer_excel.dylib '/Library/Application Support/Microsoft/'",
+      "dependsOn": "Build (Release)",
+      "problemMatcher": []
+    }
+  ]
+}

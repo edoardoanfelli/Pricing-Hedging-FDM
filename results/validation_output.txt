@@ -1,0 +1,72 @@
+T0 = 2026-12-07, T = 2027-12-07 (1.000000 y ACT/365), average rate = 0.028760
+
+=== 1. European options vs Black-Scholes (average rate) ===
+Call        FD            BS            |error|
+  price       9.350343      9.350960      0.000617
+  delta       0.596294      0.596308      0.000014
+  gamma       0.019365      0.019363      0.000002
+  theta      -4.878522     -4.878200      0.000322
+  rho        50.279655     50.279807      0.000151
+  vega       38.729206     38.726034      0.003171
+  [PASS] price within 1e-3
+  [PASS] delta within 1e-4
+  [PASS] gamma within 1e-4
+  [PASS] theta within 1e-2
+  [PASS] rho within 1e-2
+  [PASS] vega within 1e-2
+Put        FD            BS            |error|
+  price       6.515284      6.515897      0.000613
+  delta      -0.403706     -0.403692      0.000014
+  gamma       0.019365      0.019363      0.000002
+  theta      -2.935223     -2.934901      0.000322
+  rho       -46.885267    -46.885130      0.000137
+  vega       38.729206     38.726034      0.003171
+  [PASS] price within 1e-3
+  [PASS] delta within 1e-4
+  [PASS] gamma within 1e-4
+  [PASS] theta within 1e-2
+  [PASS] rho within 1e-2
+  [PASS] vega within 1e-2
+
+=== 2. Convergence (European call, N and M doubled together, Smax = 3K) ===
+  Rannacher = 2 steps
+     M     N    price error   ratio    gamma error   ratio
+    61    60     6.203e-02    0.00     1.754e-04    0.00
+   121   120     1.537e-02    4.04     4.269e-05    4.11
+   241   240     3.835e-03    4.01     1.061e-05    4.03
+   481   480     9.582e-04    4.00     2.647e-06    4.01
+   961   960     2.395e-04    4.00     6.616e-07    4.00
+  [PASS] price error divided by ~4 when the mesh is halved (order 2)
+  N = 25, M = 801: gamma error, pure CN = 0.422469, with Rannacher = 0.000009
+  [PASS] Rannacher reduces the gamma error near the strike
+  wrote results/gamma_rannacher.csv
+
+=== 3. American vs European equivalence ===
+  [PASS] test curve has r(t) >= 0 on [T0, T]
+  call, Brennan-Schwartz: American 9.350343  European 9.350343  diff 0.000000e+00
+  [PASS] American call = European call when r >= 0
+  call, PSOR            : American 9.350343  European 9.350343  diff -9.539036e-12
+  [PASS] American call = European call when r >= 0
+  put with r(t) <= 0: American 8.335102  European 8.335102  diff 1.598721e-14
+  [PASS] American put = European put when r <= 0
+  put with r(t) >= 0: American 6.839625  European 6.515284  early exercise premium 0.324341
+  [PASS] American put > European put when r > 0
+
+=== 4. American put: PSOR vs Brennan-Schwartz vs binomial tree (constant r = 5%) ===
+  PSOR             6.089494  (6813 iterations in total)
+  Brennan-Schwartz 6.089494
+  CRR tree 4000    6.090460
+  [PASS] PSOR and Brennan-Schwartz agree
+  [PASS] FD and binomial tree agree within 2e-3
+  convergence of the American put (no closed form: successive differences)
+    M =   61  price 6.015487
+    M =  121  price 6.072257  change 5.68e-02
+    M =  241  price 6.085620  change 1.34e-02  ratio 4.25
+    M =  481  price 6.089128  change 3.51e-03  ratio 3.81
+    M =  961  price 6.090036  change 9.08e-04  ratio 3.86
+
+=== 5. CSV outputs ===
+  wrote results/american_put_curves.csv
+  wrote results/american_put_boundary.csv
+
+ALL CHECKS PASSED
