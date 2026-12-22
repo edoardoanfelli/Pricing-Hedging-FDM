@@ -12,6 +12,10 @@ namespace fdp {
 namespace {
 // Howard Hinnant's "days_from_civil" algorithm (public domain): converts a
 // proleptic Gregorian date into the number of days since 1970-01-01.
+// The year is counted from 1 March, so that 29 February is the LAST day of the year:
+// leap days then need no special case. An era is a 400 year cycle = 146097 days,
+// yoe / doy / doe = year of era, day of year, day of era. 719468 is the number of
+// days from 0000-03-01 to 1970-01-01.
 int daysFromCivil(int y, int m, int d) {
     y -= m <= 2;
     const int era = (y >= 0 ? y : y - 399) / 400;
@@ -21,6 +25,7 @@ int daysFromCivil(int y, int m, int d) {
     return era * 146097 + static_cast<int>(doe) - 719468;
 }
 
+// Inverse of the function above: number of days -> (year, month, day), same notation.
 void civilFromDays(int z, int& y, int& m, int& d) {
     z += 719468;
     const int era = (z >= 0 ? z : z - 146096) / 146097;
@@ -46,6 +51,7 @@ Date::Date(int year, int month, int day) {
         throw std::invalid_argument("Date: day does not exist in this month");
 }
 
+// floor drops the time of day: in Excel the decimal part of a serial is the hour.
 Date Date::fromExcelSerial(double serial) {
     return Date(static_cast<int>(std::floor(serial)) - kExcelSerialOf1970);
 }
@@ -82,6 +88,7 @@ std::string Date::toString() const {
     return buf;
 }
 
+// ACT/365: actual number of days / 365. Dividing by 365.0 (a double) avoids integer division.
 double yearFractionACT365(const Date& from, const Date& to) {
     return (to.daysSinceEpoch() - from.daysSinceEpoch()) / 365.0;
 }

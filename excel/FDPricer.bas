@@ -16,8 +16,8 @@ Option Explicit
 ' ---------------------------------------------------------------------------
 ' Location of the compiled library. Declare needs a LITERAL absolute path.
 ' Mac Excel is sandboxed: see README.md, section "Excel on Mac", for the folder.
-' GUESS TO VERIFY ON YOUR MAC: /Library/Application Support/Microsoft/ is
-' readable by Excel; if it fails, use the Excel container folder
+' /Library/Application Support/Microsoft/ is readable by Excel (tested on Mac).
+' If it fails on another Mac, use the Excel container folder
 ' /Users/<you>/Library/Containers/com.microsoft.Excel/Data/ instead.
 ' ---------------------------------------------------------------------------
 #If Mac Then
